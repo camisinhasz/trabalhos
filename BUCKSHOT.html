@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BUCKSHOT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Creepster&family=Oswald:wght@400;700&display=swap');
+
+:root{
+  --bg:#0a0a0a;--panel:#111;--red:#cc1111;--gold:#c8a040;
+  --green:#1a6a1a;--blue:#1a3a6a;--dim:#333;--text:#e8e0d0;
+}
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Oswald',sans-serif;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;
+  overflow-x:hidden;
+  background-image:radial-gradient(ellipse at 50% 0%,rgba(80,20,20,0.4) 0%,transparent 70%);
+}
+
+#app{width:100%;max-width:420px;padding:0 0 40px;}
+
+/* ── HEADER ── */
+#header{
+  text-align:center;padding:16px 12px 8px;
+  border-bottom:1px solid #222;
+  position:relative;
+}
+#title{
+  font-family:'Creepster',cursive;
+  font-size:2.4rem;letter-spacing:4px;
+  color:var(--red);
+  text-shadow:0 0 20px rgba(200,20,20,0.6),0 2px 0 #000;
+}
+#subtitle{font-size:0.65rem;letter-spacing:6px;color:#555;margin-top:-4px;}
+
+/* ── LIVES ── */
+#lives-row{
+  display:flex;justify-content:space-between;
+  padding:10px 16px;gap:8px;
+}
+.life-panel{
+  flex:1;background:var(--panel);
+  border:1px solid #222;border-radius:8px;
+  padding:8px;text-align:center;
+}
+.life-label{font-size:0.6rem;letter-spacing:3px;color:#555;margin-bottom:4px;}
+.life-hearts{font-size:1.3rem;letter-spacing:2px;min-height:1.6rem;}
+
+/* ── SHOTGUN ── */
+#gun-area{
+  display:flex;flex-direction:column;align-items:center;
+  padding:8px 16px 4px;gap:8px;
+}
+#shell-track{
+  display:flex;gap:4px;justify-content:center;flex-wrap:wrap;
+}
+.shell{
+  width:22px;height:36px;border-radius:4px 4px 2px 2px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.7rem;font-weight:700;
+  border:1px solid #333;
+  transition:all .3s;
+  position:relative;
+  overflow:hidden;
+}
+.shell.live{background:linear-gradient(180deg,#cc3311,#881100);color:#ffaa88;}
+.shell.blank{background:linear-gradient(180deg,#334,#223);color:#6688aa;}
+.shell.used{background:#111;color:#333;border-color:#222;}
+.shell.peek{border-color:var(--gold)!important;box-shadow:0 0 8px var(--gold);}
+
+#gun-canvas{display:block;}
+
+/* ── DEALER AREA ── */
+#dealer-area{
+  background:rgba(80,20,20,0.15);
+  border:1px solid #2a1010;
+  border-radius:12px;
+  margin:0 12px 10px;
+  padding:10px 12px;
+  min-height:80px;
+}
+#dealer-title{font-size:0.6rem;letter-spacing:4px;color:#553;margin-bottom:6px;}
+#dealer-face{
+  display:flex;align-items:center;gap:12px;
+}
+#dealer-canvas{flex-shrink:0;display:block;}
+#dealer-speech{
+  font-size:0.85rem;color:#c8b090;
+  line-height:1.5;font-style:italic;
+  min-height:40px;
+}
+
+/* ── ITEMS ── */
+#items-section{padding:0 12px;margin-bottom:10px;}
+#items-label{font-size:0.6rem;letter-spacing:3px;color:#555;margin-bottom:6px;}
+#items-row{display:flex;gap:6px;flex-wrap:wrap;}
+.item-btn{
+  background:var(--panel);
+  border:1.5px solid #333;border-radius:8px;
+  padding:6px 8px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  transition:all .12s;min-width:54px;
+}
+.item-btn:active{transform:scale(0.92);}
+.item-btn.usable:hover{border-color:var(--gold);}
+.item-btn.disabled{opacity:0.25;pointer-events:none;}
+.item-icon{font-size:1.4rem;}
+.item-count{font-size:0.6rem;color:var(--gold);font-weight:700;}
+.item-name{font-size:0.52rem;color:#666;letter-spacing:1px;}
+
+/* ── ACTION BUTTONS ── */
+#actions{
+  display:flex;gap:8px;padding:0 12px;margin-bottom:12px;
+}
+.act-btn{
+  flex:1;padding:14px 8px;
+  font-family:'Oswald',sans-serif;font-size:1rem;
+  font-weight:700;letter-spacing:2px;
+  border:none;border-radius:10px;cursor:pointer;
+  transition:all .1s;position:relative;overflow:hidden;
+}
+.act-btn:active{transform:scale(0.96);}
+.act-btn::after{
+  content:'';position:absolute;inset:0;
+  background:rgba(255,255,255,0.1);
+  opacity:0;transition:opacity .1s;
+}
+.act-btn:active::after{opacity:1;}
+#btn-self{
+  background:linear-gradient(135deg,#1a3a6a,#0d2040);
+  color:#88aadd;border:1.5px solid #1a3a6a;
+  box-shadow:0 4px 0 #0a1020,0 0 12px rgba(30,60,120,0.3);
+}
+#btn-dealer{
+  background:linear-gradient(135deg,#6a1a1a,#400d0d);
+  color:#ddaaaa;border:1.5px solid #6a1a1a;
+  box-shadow:0 4px 0 #200a0a,0 0 12px rgba(120,30,30,0.3);
+}
+#btn-self:disabled,#btn-dealer:disabled{opacity:.3;pointer-events:none;}
+
+/* ── LOG ── */
+#log{
+  margin:0 12px;background:var(--panel);
+  border:1px solid #222;border-radius:8px;
+  padding:8px 10px;max-height:120px;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#333 transparent;
+}
+.log-entry{
+  font-size:0.72rem;color:#888;padding:2px 0;
+  border-bottom:1px solid #1a1a1a;line-height:1.4;
+}
+.log-entry:last-child{border-bottom:none;}
+.log-entry.live{color:#cc6644;}
+.log-entry.blank{color:#4466aa;}
+.log-entry.item{color:var(--gold);}
+.log-entry.event{color:#aaa;}
+
+/* ── OVERLAY ── */
+#overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.88);
+  z-index:100;
+  flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:24px;
+}
+#overlay.show{display:flex;}
+#ov-title{
+  font-family:'Creepster',cursive;font-size:3rem;
+  letter-spacing:4px;text-align:center;
+  text-shadow:0 0 30px currentColor;
+}
+#ov-msg{font-size:0.85rem;color:#888;text-align:center;letter-spacing:2px;line-height:1.8;}
+#ov-btn{
+  font-family:'Oswald',sans-serif;font-size:1rem;
+  font-weight:700;letter-spacing:3px;
+  padding:14px 40px;background:var(--red);color:#fff;
+  border:none;border-radius:8px;cursor:pointer;
+  box-shadow:0 4px 0 #880000;transition:all .1s;margin-top:8px;
+}
+#ov-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #880000;}
+
+/* ── FLASH OVERLAY ── */
+#flash{
+  pointer-events:none;
+  position:fixed;inset:0;opacity:0;
+  z-index:50;transition:opacity 0.05s;
+}
+
+/* ── ROUND INFO ── */
+#round-info{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:6px 16px;
+}
+#round-badge{
+  font-size:0.65rem;letter-spacing:3px;color:#555;
+}
+#prob-display{
+  font-size:0.7rem;color:#666;letter-spacing:1px;
+}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+
+<div id="app">
+  <div id="header">
+    <div id="title">BUCKSHOT</div>
+    <div id="subtitle">· · · DA EWE · · ·</div>
+  </div>
+
+  <div id="lives-row">
+    <div class="life-panel">
+      <div class="life-label">VOCÊ</div>
+      <div class="life-hearts" id="player-hearts"></div>
+    </div>
+    <div class="life-panel" style="border-color:#2a1010;">
+      <div class="life-label" style="color:#553;">DEALER</div>
+      <div class="life-hearts" id="dealer-hearts"></div>
+    </div>
+  </div>
+
+  <div id="gun-area">
+    <div id="shell-track"></div>
+    <canvas id="gun-canvas" width="280" height="70"></canvas>
+  </div>
+
+  <div id="dealer-area">
+    <div id="dealer-title">· DEALER ·</div>
+    <div id="dealer-face">
+      <canvas id="dealer-canvas" width="70" height="70"></canvas>
+      <div id="dealer-speech">...</div>
+    </div>
+  </div>
+
+  <div id="round-info">
+    <div id="round-badge">RODADA <span id="round-num">1</span></div>
+    <div id="prob-display">🔴 <span id="live-count">?</span> | ⚪ <span id="blank-count">?</span></div>
+  </div>
+
+  <div id="items-section">
+    <div id="items-label">· SEUS ITENS ·</div>
+    <div id="items-row"></div>
+  </div>
+
+  <div id="actions">
+    <button class="act-btn" id="btn-self" onclick="shoot('self')">ATIRAR EM MIM</button>
+    <button class="act-btn" id="btn-dealer" onclick="shoot('dealer')">ATIRAR NO DEALER</button>
+  </div>
+
+  <div id="log"></div>
+</div>
+
+<div id="overlay" class="show">
+  <div id="ov-title" style="color:var(--red)">BUCKSHOT</div>
+  <div id="ov-msg">Você e o Dealer se revezam.<br>Balas reais e festim na escopeta.<br>Use os itens com sabedoria.<br><br>Perca toda a vida = morte</div>
+  <button id="ov-btn" onclick="startGame()">COMEÇAR</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+const ITEMS_DEF = {
+  magnifier:  {name:'Lupa',     icon:'🔍', desc:'Ver próximo cartucho'},
+  cigarette:  {name:'Cigarro',  icon:'🚬', desc:'Recuperar 1 vida'},
+  beer:       {name:'Xixi',  icon:'🤭', desc:'Ejetar cartucho'},
+  handcuffs:  {name:'Algemas',  icon:'⛓️', desc:'Dealer perde turno'},
+  saw:        {name:'Serra',    icon:'🪚', desc:'Próximo tiro: dano x2'},
+  pills:      {name:'Pílulas',  icon:'💊', desc:'50% +2 vida / -1 vida'},
+  inverter:   {name:'Inversor', icon:'🔄', desc:'Inverte próximo cartucho'},
+  phone:      {name:'Telefone', icon:'📱', desc:'Ver posição aleatória'},
+};
+
+let state = {};
+let animLock = false;
+
+function initState() {
+  return {
+    playerHP: 3, dealerHP: 3,
+    maxHP: 3,
+    shells: [], // {type:'live'|'blank', used:false, peeked:false}
+    turn: 'player', // 'player' | 'dealer'
+    round: 1,
+    dealerHandcuffed: false,
+    sawActive: false,
+    peekActive: false,   // magnifier revealed next
+    playerItems: {},
+    dealerItems: {},
+    gameOver: false,
+    dealerSpeech: '...',
+  };
+}
+
+// ══════════════════════════════════════════════════
+//  GAME SETUP
+// ══════════════════════════════════════════════════
+function startGame() {
+  document.getElementById('overlay').classList.remove('show');
+  state = initState();
+  newRound();
+}
+
+function newRound() {
+  state.turn = 'player';
+  state.sawActive = false;
+  state.peekActive = false;
+  state.dealerHandcuffed = false;
+  loadShells();
+  giveItems();
+  renderAll();
+  dealerSpeak(getDealerIntro());
+  addLog('── Nova rodada ──', 'event');
+  addLog(`${state.shells.length} cartuchos carregados.`, 'event');
+  enableButtons();
+}
+
+function loadShells() {
+  const n = 3 + state.round + Math.floor(Math.random()*3);
+  const liveCount = Math.max(1, Math.floor(n * (0.3 + Math.random()*0.35)));
+  const blankCount = n - liveCount;
+  const arr = [];
+  for(let i=0;i<liveCount;i++) arr.push({type:'live',used:false,peeked:false});
+  for(let i=0;i<blankCount;i++) arr.push({type:'blank',used:false,peeked:false});
+  // Shuffle
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  state.shells = arr;
+}
+
+function giveItems() {
+  const pool = Object.keys(ITEMS_DEF);
+  const count = 2 + state.round;
+  state.playerItems = {};
+  for(let i=0;i<count;i++){
+    const k=pool[Math.floor(Math.random()*pool.length)];
+    state.playerItems[k]=(state.playerItems[k]||0)+1;
+  }
+  // Dealer gets items too
+  state.dealerItems = {};
+  const dc = 1 + state.round;
+  for(let i=0;i<dc;i++){
+    const k=pool[Math.floor(Math.random()*pool.length)];
+    state.dealerItems[k]=(state.dealerItems[k]||0)+1;
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  SHOOTING
+// ══════════════════════════════════════════════════
+function getNextShell() {
+  return state.shells.find(s=>!s.used);
+}
+
+function consumeShell() {
+  const s = getNextShell();
+  if(s) s.used = true;
+  return s;
+}
+
+function remainingShells() {
+  return state.shells.filter(s=>!s.used);
+}
+
+async function shoot(target) {
+  if(animLock || state.turn !== 'player' || state.gameOver) return;
+  animLock = true;
+  disableButtons();
+
+  const shell = consumeShell();
+  if(!shell){ reloadAndContinue(); animLock=false; return; }
+
+  const isLive = shell.type === 'live';
+  const dmg = state.sawActive ? 2 : 1;
+  state.sawActive = false;
+  state.peekActive = false;
+
+  await flashGun();
+  renderShells();
+
+  if(target === 'dealer') {
+    if(isLive) {
+      state.dealerHP = Math.max(0, state.dealerHP - dmg);
+      addLog(`🔴 REAL → Dealer toma ${dmg} de dano!`, 'live');
+      await flashScreen('#aa2200');
+    } else {
+      addLog('⚪ FESTIM → Dealer sobrevive.', 'blank');
+    }
+    state.turn = 'dealer';
+  } else {
+    // Shooting self
+    if(isLive) {
+      state.playerHP = Math.max(0, state.playerHP - dmg);
+      addLog(`🔴 REAL → Você toma ${dmg} de dano!`, 'live');
+      await flashScreen('#880000');
+    } else {
+      addLog('⚪ FESTIM → Você se salva! Turno extra!', 'blank');
+      // Self blank = extra turn
+      renderAll();
+      animLock = false;
+      enableButtons();
+      return;
+    }
+    state.turn = 'dealer';
+  }
+
+  renderAll();
+  await sleep(400);
+
+  if(checkDeath()) { animLock=false; return; }
+  if(remainingShells().length === 0) { reloadAndContinue(); animLock=false; return; }
+
+  animLock = false;
+
+  // Dealer's turn
+  if(state.turn === 'dealer') {
+    await sleep(600);
+    dealerTurn();
+  }
+}
+
+function reloadAndContinue() {
+  addLog('── Escopeta recarregada! ──', 'event');
+  state.round++;
+  document.getElementById('round-num').textContent = state.round;
+  // Increase max HP occasionally
+  if(state.round % 3 === 0) {
+    state.maxHP = Math.min(6, state.maxHP + 1);
+    state.playerHP = Math.min(state.maxHP, state.playerHP + 1);
+    state.dealerHP = Math.min(state.maxHP, state.dealerHP + 1);
+    addLog('❤️ Vida máxima aumentada!', 'event');
+  }
+  newRound();
+}
+
+// ══════════════════════════════════════════════════
+//  DEALER AI
+// ══════════════════════════════════════════════════
+async function dealerTurn() {
+  if(state.gameOver) return;
+  animLock = true;
+  disableButtons();
+
+  if(state.dealerHandcuffed) {
+    addLog('⛓️ Dealer está algemado! Pula turno.', 'item');
+    state.dealerHandcuffed = false;
+    state.turn = 'player';
+    renderAll();
+    animLock = false;
+    enableButtons();
+    return;
+  }
+
+  // Dealer uses items intelligently
+  await dealerUseItems();
+  if(state.gameOver) { animLock=false; return; }
+
+  // Dealer decides target
+  const rem = remainingShells();
+  const lives = rem.filter(s=>s.type==='live').length;
+  const total = rem.length;
+  const livePct = lives/total;
+
+  // If high chance of blank and low HP, shoot self for extra turn
+  let target = 'player';
+  if(livePct < 0.35 && state.dealerHP <= 2) {
+    target = 'self';
+    dealerSpeak(dealerQuote('self_blank'));
+  } else if(livePct > 0.6) {
+    dealerSpeak(dealerQuote('confident'));
+  } else {
+    dealerSpeak(dealerQuote('thinking'));
+  }
+
+  await sleep(1000);
+
+  const shell = consumeShell();
+  const isLive = shell.type === 'live';
+  const dmg = state.sawActive ? 2 : 1;
+  state.sawActive = false;
+
+  await flashGun();
+  renderShells();
+
+  if(target === 'player') {
+    if(isLive) {
+      state.playerHP = Math.max(0, state.playerHP - dmg);
+      addLog(`🔴 Dealer → REAL! Você toma ${dmg} de dano!`, 'live');
+      dealerSpeak(dealerQuote('hit'));
+      await flashScreen('#880000');
+    } else {
+      addLog('⚪ Dealer → FESTIM. Você escapou.', 'blank');
+      dealerSpeak(dealerQuote('miss'));
+    }
+    state.turn = 'player';
+  } else {
+    if(isLive) {
+      state.dealerHP = Math.max(0, state.dealerHP - dmg);
+      addLog('🔴 Dealer atira em si mesmo... REAL! Toma dano!', 'live');
+      dealerSpeak(dealerQuote('self_hit'));
+      await flashScreen('#aa2200');
+      state.turn = 'player';
+    } else {
+      addLog('⚪ Dealer atira em si → FESTIM. Turno extra!', 'blank');
+      dealerSpeak(dealerQuote('self_blank_ok'));
+      renderAll();
+      if(!checkDeath()) {
+        if(remainingShells().length === 0){ reloadAndContinue(); animLock=false; return; }
+        await sleep(700);
+        await dealerTurn();
+        return;
+      }
+    }
+  }
+
+  renderAll();
+  checkDeath();
+  if(!state.gameOver) {
+    if(remainingShells().length === 0){ reloadAndContinue(); animLock=false; return; }
+  }
+  animLock = false;
+  if(!state.gameOver) enableButtons();
+}
+
+async function dealerUseItems() {
+  const rem = remainingShells();
+  const lives = rem.filter(s=>s.type==='live').length;
+  const livePct = rem.length>0 ? lives/rem.length : 0;
+
+  // Use cigarette if low HP
+  if(state.dealerItems.cigarette > 0 && state.dealerHP < state.maxHP) {
+    state.dealerItems.cigarette--;
+    state.dealerHP = Math.min(state.maxHP, state.dealerHP+1);
+    addLog('🚬 Dealer usa Cigarro. Recupera vida.', 'item');
+    dealerSpeak('*acende um cigarro*');
+    await sleep(800);
+  }
+  // Use saw if good chance of live
+  if(state.dealerItems.saw > 0 && livePct > 0.5) {
+    state.dealerItems.saw--;
+    state.sawActive = true;
+    addLog('🪚 Dealer usa Serra. Próximo tiro: dano duplo!', 'item');
+    dealerSpeak(dealerQuote('saw'));
+    await sleep(800);
+  }
+  // Use handcuffs to skip player
+  if(state.dealerItems.handcuffs > 0 && Math.random() > 0.5) {
+    state.dealerItems.handcuffs--;
+    // Dealer handcuffs player (they skip next turn)
+    addLog('⛓️ Dealer usa Algemas em você! Turno perdido!', 'item');
+    dealerSpeak('*algema você na cadeira*');
+    // Mark player as cuffed
+    state.playerCuffed = true;
+    await sleep(800);
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  ITEMS — PLAYER
+// ══════════════════════════════════════════════════
+function useItem(key) {
+  if(animLock || state.turn !== 'player' || state.gameOver) return;
+  if(!state.playerItems[key] || state.playerItems[key] <= 0) return;
+
+  state.playerItems[key]--;
+
+  switch(key) {
+    case 'magnifier': {
+      const next = getNextShell();
+      if(next) {
+        next.peeked = true;
+        state.peekActive = true;
+        const t = next.type === 'live' ? '🔴 REAL' : '⚪ FESTIM';
+        addLog(`🔍 Lupa: Próximo cartucho é ${t}`, 'item');
+        dealerSpeak('*observa você usar a lupa*');
+      }
+      break;
+    }
+    case 'cigarette': {
+      state.playerHP = Math.min(state.maxHP, state.playerHP+1);
+      addLog('🚬 Você usa Cigarro. +1 vida.', 'item');
+      break;
+    }
+    case 'beer': {
+      const s = consumeShell();
+      if(s) {
+        addLog(`🤭 Xixi: Cartucho ejetado (era ${s.type==='live'?'🔴 REAL':'⚪ FESTIM'})`, 'item');
+        if(remainingShells().length === 0) { reloadAndContinue(); return; }
+      }
+      break;
+    }
+    case 'handcuffs': {
+      state.dealerHandcuffed = true;
+      addLog('⛓️ Dealer algemado! Vai perder próximo turno.', 'item');
+      break;
+    }
+    case 'saw': {
+      state.sawActive = true;
+      addLog('🪚 Serra: Próximo tiro causa DANO DUPLO!', 'item');
+      break;
+    }
+    case 'pills': {
+      if(Math.random() > 0.5) {
+        state.playerHP = Math.min(state.maxHP, state.playerHP+2);
+        addLog('💊 Pílulas: SORTE! +2 vida.', 'item');
+      } else {
+        state.playerHP = Math.max(0, state.playerHP-1);
+        addLog('💊 Pílulas: AZAR! -1 vida.', 'item');
+        if(checkDeath()) return;
+      }
+      break;
+    }
+    case 'inverter': {
+      const ns = getNextShell();
+      if(ns) {
+        ns.type = ns.type === 'live' ? 'blank' : 'live';
+        addLog('🔄 Inversor: Próximo cartucho foi invertido!', 'item');
+      }
+      break;
+    }
+    case 'phone': {
+      const remaining = remainingShells();
+      if(remaining.length > 1) {
+        const idx = 1 + Math.floor(Math.random()*(remaining.length-1));
+        const t = remaining[idx].type === 'live' ? '🔴 REAL' : '⚪ FESTIM';
+        addLog(`📱 Posição ${idx+1} da fila: ${t}`, 'item');
+      } else {
+        addLog('📱 Telefone: sem info adicional.', 'item');
+      }
+      break;
+    }
+  }
+
+  renderAll();
+}
+
+// ══════════════════════════════════════════════════
+//  DEATH CHECK
+// ══════════════════════════════════════════════════
+function checkDeath() {
+  if(state.playerHP <= 0) {
+    endGame(false);
+    return true;
+  }
+  if(state.dealerHP <= 0) {
+    endGame(true);
+    return true;
+  }
+  return false;
+}
+
+function endGame(playerWon) {
+  state.gameOver = true;
+  disableButtons();
+  const t = document.getElementById('ov-title');
+  const m = document.getElementById('ov-msg');
+  const b = document.getElementById('ov-btn');
+  if(playerWon) {
+    t.textContent = 'VOCÊ VENCEU!';
+    t.style.color = '#c8a040';
+    m.textContent = `Chegou até a rodada ${state.round}.\nO Dealer foi derrotado.`;
+  } else {
+    t.textContent = 'VOCÊ MORREU';
+    t.style.color = '#cc1111';
+    m.textContent = 'O Dealer sorri enquanto você sucumbe.\n\n...';
+  }
+  b.textContent = 'JOGAR NOVAMENTE';
+  setTimeout(()=>document.getElementById('overlay').classList.add('show'), 1000);
+}
+
+// ══════════════════════════════════════════════════
+//  VISUALS
+// ══════════════════════════════════════════════════
+function renderAll() {
+  renderHearts();
+  renderShells();
+  renderProbability();
+  renderItems();
+  renderGun();
+  renderDealer();
+  // Player cuffed indicator
+  if(state.playerCuffed) {
+    disableButtons();
+    state.playerCuffed = false;
+    setTimeout(()=>{ addLog('⛓️ Você está algemado. Turno pulado!','item'); state.turn='dealer'; dealerTurn(); },800);
+  }
+}
+
+function renderHearts() {
+  const ph = document.getElementById('player-hearts');
+  const dh = document.getElementById('dealer-hearts');
+  ph.innerHTML = Array.from({length:state.maxHP},(_, i)=>
+    `<span style="opacity:${i<state.playerHP?1:0.15}">${i<state.playerHP?'❤️':'🖤'}</span>`
+  ).join('');
+  dh.innerHTML = Array.from({length:state.maxHP},(_,i)=>
+    `<span style="opacity:${i<state.dealerHP?1:0.15}">${i<state.dealerHP?'💀':'🖤'}</span>`
+  ).join('');
+}
+
+function renderShells() {
+  const track = document.getElementById('shell-track');
+  track.innerHTML = '';
+  state.shells.forEach((s,i)=>{
+    const div = document.createElement('div');
+    div.className = 'shell';
+    if(s.used) {
+      div.classList.add('used');
+      div.textContent = '·';
+    } else if(s.peeked && state.peekActive) {
+      div.classList.add(s.type==='live'?'live':'blank');
+      div.classList.add('peek');
+      div.textContent = s.type==='live'?'🔴':'⚪';
+    } else {
+      div.style.background='linear-gradient(180deg,#2a2a2a,#1a1a1a)';
+      div.style.color='#444';
+      div.textContent='?';
+    }
+    track.appendChild(div);
+  });
+}
+
+function renderProbability() {
+  const rem = remainingShells();
+  const lives = rem.filter(s=>s.type==='live').length;
+  document.getElementById('live-count').textContent = lives;
+  document.getElementById('blank-count').textContent = rem.length - lives;
+}
+
+function renderItems() {
+  const row = document.getElementById('items-row');
+  row.innerHTML = '';
+  Object.entries(ITEMS_DEF).forEach(([key,def])=>{
+    const count = state.playerItems[key]||0;
+    if(count <= 0) return;
+    const btn = document.createElement('div');
+    btn.className = 'item-btn usable';
+    btn.innerHTML = `<div class="item-icon">${def.icon}</div><div class="item-count">x${count}</div><div class="item-name">${def.name}</div>`;
+    btn.addEventListener('click',()=>useItem(key));
+    row.appendChild(btn);
+  });
+}
+
+function renderGun() {
+  const c = document.getElementById('gun-canvas');
+  const x = c.getContext('2d');
+  const W=c.width, H=c.height;
+  x.clearRect(0,0,W,H);
+
+  // Gun body
+  x.fillStyle='#1a1a1a';
+  // Stock
+  x.beginPath(); x.roundRect(W*0.02,H*0.4,W*0.22,H*0.45,4); x.fill();
+  // Receiver
+  x.fillStyle='#222';
+  x.beginPath(); x.roundRect(W*0.18,H*0.3,W*0.38,H*0.4,3); x.fill();
+  // Barrel
+  x.fillStyle='#1a1a1a';
+  x.beginPath(); x.roundRect(W*0.5,H*0.38,W*0.46,H*0.18,2); x.fill();
+  // Second barrel
+  x.beginPath(); x.roundRect(W*0.5,H*0.44,W*0.46,H*0.18,2); x.fill();
+  // Muzzle
+  x.fillStyle='#111';
+  x.fillRect(W*0.93,H*0.35,W*0.05,H*0.3);
+  // Trigger
+  x.strokeStyle='#555'; x.lineWidth=2; x.lineCap='round';
+  x.beginPath(); x.moveTo(W*0.35,H*0.7); x.lineTo(W*0.38,H*0.85); x.lineTo(W*0.32,H*0.95); x.stroke();
+  // Highlight
+  x.strokeStyle='rgba(255,255,255,0.08)'; x.lineWidth=1;
+  x.beginPath(); x.moveTo(W*0.5,H*0.38); x.lineTo(W*0.96,H*0.38); x.stroke();
+
+  // Saw indicator
+  if(state.sawActive) {
+    x.fillStyle='rgba(255,200,0,0.15)';
+    x.fillRect(W*0.5,H*0.35,W*0.46,H*0.3);
+    x.strokeStyle='#c8a040'; x.lineWidth=1.5;
+    x.strokeRect(W*0.5,H*0.35,W*0.46,H*0.3);
+    x.fillStyle='#c8a040'; x.font='10px Oswald'; x.textAlign='center';
+    x.fillText('×2',W*0.73,H*0.55);
+  }
+}
+
+function renderDealer() {
+  const c = document.getElementById('dealer-canvas');
+  const x = c.getContext('2d');
+  const W=70,H=70;
+  x.clearRect(0,0,W,H);
+
+  // Dealer: dark suited figure
+  // Head
+  x.fillStyle='#c8a080';
+  x.beginPath(); x.ellipse(35,22,16,18,0,0,Math.PI*2); x.fill();
+  // Hat
+  x.fillStyle='#1a1a1a';
+  x.fillRect(18,6,34,14);
+  x.fillRect(14,16,42,4);
+  // Eyes (glowing red if it's dealer's turn)
+  const eyeCol = state.turn==='dealer' ? '#ff2200' : '#aa2200';
+  x.fillStyle=eyeCol;
+  x.beginPath(); x.arc(28,22,3,0,Math.PI*2); x.fill();
+  x.beginPath(); x.arc(42,22,3,0,Math.PI*2); x.fill();
+  // Suit
+  x.fillStyle='#1a1a1a';
+  x.beginPath(); x.moveTo(19,40); x.lineTo(14,70); x.lineTo(56,70); x.lineTo(51,40); x.closePath(); x.fill();
+  // Tie
+  x.fillStyle='#8a0000';
+  x.beginPath(); x.moveTo(33,40); x.lineTo(37,40); x.lineTo(39,58); x.lineTo(35,62); x.lineTo(31,58); x.closePath(); x.fill();
+  // Collar
+  x.fillStyle='#eee';
+  x.beginPath(); x.moveTo(28,40); x.lineTo(35,50); x.lineTo(33,40); x.closePath(); x.fill();
+  x.beginPath(); x.moveTo(42,40); x.lineTo(35,50); x.lineTo(37,40); x.closePath(); x.fill();
+  // Glow if dealer turn
+  if(state.turn==='dealer') {
+    x.shadowColor='#ff0000'; x.shadowBlur=12;
+    x.strokeStyle='rgba(255,0,0,0.3)'; x.lineWidth=2;
+    x.beginPath(); x.ellipse(35,35,32,32,0,0,Math.PI*2); x.stroke();
+    x.shadowBlur=0;
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  DEALER SPEECH
+// ══════════════════════════════════════════════════
+const DEALER_QUOTES = {
+  intro: [
+    '"Bem-vindo ao jogo, fofinha..."',
+    '"Vamos ver quem sobrevive."',
+    '"Tudo real nada fake."',
+    '"Te prepara."',
+  ],
+  thinking: [
+    '"Hmm... interessante probabilidade."',
+    '"Vamos calcular suas chances..."',
+    '"Acho que estou com sorte hoje."',
+  ],
+  confident: [
+    '"Aah. Só porque é namorada da Cami."',
+    '"Brutal, its over."',
+    '"Há sangue no ar esta noite."',
+  ],
+  hit: ['"Já era."', '"Previsível."', '"Vai peitar?"', '"Um a menos."'],
+  miss: ['"Hm. Hm. Hm."', '"Ah, é?."', '"Okay..."'],
+  self_blank: ['"Vou arriscar aqui..."', '"Festim? Ou não?"'],
+  self_blank_ok: ['"Sabia."', '"Turno extra. Delicioso."'],
+  self_hit: ['"Ah... foi mal."', '"Isso... foi um equívoco."'],
+  saw: ['"Vou fazer isso direito."', '"Dano duplo para você."'],
+};
+
+function getDealerIntro() {
+  return DEALER_QUOTES.intro[Math.floor(Math.random()*DEALER_QUOTES.intro.length)];
+}
+
+function dealerQuote(key) {
+  const arr = DEALER_QUOTES[key];
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function dealerSpeak(text) {
+  document.getElementById('dealer-speech').textContent = text;
+}
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function addLog(msg, type='event') {
+  const log = document.getElementById('log');
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + type;
+  div.textContent = msg;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  // Keep max 30 entries
+  while(log.children.length > 30) log.removeChild(log.firstChild);
+}
+
+function enableButtons() {
+  document.getElementById('btn-self').disabled = false;
+  document.getElementById('btn-dealer').disabled = false;
+}
+
+function disableButtons() {
+  document.getElementById('btn-self').disabled = true;
+  document.getElementById('btn-dealer').disabled = true;
+}
+
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+async function flashGun() {
+  const f = document.getElementById('flash');
+  f.style.background='#fff';
+  f.style.opacity='0.15';
+  await sleep(60);
+  f.style.opacity='0';
+}
+
+async function flashScreen(col) {
+  const f = document.getElementById('flash');
+  f.style.background=col;
+  f.style.opacity='0.5';
+  await sleep(120);
+  f.style.opacity='0';
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+// Draw initial dealer for title screen
+renderDealer && (() => {
+  try {
+    state = initState();
+    renderDealer();
+  } catch(e){}
+})();
+</script>
+</body>
+</html>

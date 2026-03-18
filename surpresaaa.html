@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diário de Humor para Ewe 💕</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #764ba2;
+            margin-bottom: 25px;
+            font-size: 28px;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .emoji-btn {
+            font-size: 40px;
+            padding: 15px;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .emoji-btn:active {
+            transform: scale(0.95);
+        }
+
+        .emoji-btn.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea20, #764ba220);
+            animation: pulse 0.5s ease;
+        }
+
+        .slider-container {
+            margin-top: 15px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            border: none;
+        }
+
+        .intensity-value {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #764ba2;
+            margin-top: 10px;
+            animation: scaleIn 0.3s ease;
+        }
+
+        .fire-indicator {
+            text-align: center;
+            font-size: 30px;
+            margin-top: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .love-meter {
+            text-align: center;
+        }
+
+        .hearts-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .heart {
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0.3;
+        }
+
+        .heart.filled {
+            opacity: 1;
+            animation: heartBeat 0.5s ease;
+        }
+
+        .heart:hover {
+            transform: scale(1.2);
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .save-btn:active {
+            transform: translateY(0);
+        }
+
+        .history-btn {
+            width: 100%;
+            padding: 15px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .history-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            position: relative;
+            background: white;
+            margin: 50px auto;
+            padding: 30px;
+            max-width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border-radius: 20px;
+            animation: slideDown 0.4s ease;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .history-date {
+            font-weight: bold;
+            color: #764ba2;
+            margin-bottom: 10px;
+        }
+
+        .history-detail {
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .success-message {
+            text-align: center;
+            padding: 15px;
+            background: #4caf50;
+            color: white;
+            border-radius: 12px;
+            margin-top: 15px;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideDown {
+            from { 
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.3); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.8); }
+            to { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💕 Diário de Humor 💕</h1>
+
+        <!-- Seleção de Humor -->
+        <div class="section">
+            <div class="section-title">Como você está se sentindo?</div>
+            <div class="emoji-grid" id="emojiGrid">
+                <button class="emoji-btn" data-emoji="😊">😊</button>
+                <button class="emoji-btn" data-emoji="😢">😢</button>
+                <button class="emoji-btn" data-emoji="😠">😠</button>
+                <button class="emoji-btn" data-emoji="😰">😰</button>
+                <button class="emoji-btn" data-emoji="😴">😴</button>
+                <button class="emoji-btn" data-emoji="🤗">🤗</button>
+                <button class="emoji-btn" data-emoji="😎">😎</button>
+                <button class="emoji-btn" data-emoji="🥰">🥰</button>
+            </div>
+        </div>
+
+        <!-- Nível de Intensidade -->
+        <div class="section">
+            <div class="section-title">Nível de Intensidade</div>
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>0 - Não queima</span>
+                    <span>10 - Queima 🔥</span>
+                </div>
+                <input type="range" min="0" max="10" value="5" class="slider" id="intensitySlider">
+                <div class="intensity-value" id="intensityValue">5</div>
+                <div class="fire-indicator" id="fireIndicator"></div>
+            </div>
+        </div>
+
+        <!-- Notas de Reclamação -->
+        <div class="section">
+            <div class="section-title">Espaço para desabafar 💭</div>
+            <textarea id="notesArea" placeholder="Escreva aqui suas reclamações, pensamentos ou o que está sentindo..."></textarea>
+        </div>
+
+        <!-- Medidor de Amor -->
+        <div class="section">
+            <div class="section-title">Quanto a gata ama a Phi? 💖</div>
+            <div class="love-meter">
+                <div class="hearts-container" id="heartsContainer">
+                    <span class="heart" data-value="1">💜</span>
+                    <span class="heart" data-value="2">💜</span>
+                    <span class="heart" data-value="3">💜</span>
+                    <span class="heart" data-value="4">💜</span>
+                    <span class="heart" data-value="5">💜</span>
+                    <span class="heart" data-value="6">💜</span>
+                    <span class="heart" data-value="7">💜</span>
+                    <span class="heart" data-value="8">💜</span>
+                    <span class="heart" data-value="9">💜</span>
+                    <span class="heart" data-value="10">💜</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões -->
+        <button class="save-btn" id="saveBtn">💾 Salvar Registro de Hoje</button>
+        <div class="success-message" id="successMessage">✨ Registrado! Muito bem, amor! ✨</div>
+        <button class="history-btn" id="historyBtn">📜 Ver Histórico</button>
+    </div>
+
+    <!-- Modal de Histórico -->
+    <div class="modal" id="historyModal">
+        <div class="modal-content">
+            <span class="close-btn" id="closeBtn">&times;</span>
+            <h2 style="color: #764ba2; margin-bottom: 20px;">📜 Histórico de Registros</h2>
+            <div id="historyContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Estado da aplicação
+        let currentMood = '';
+        let currentIntensity = 5;
+        let currentLove = 0;
+
+        // Elementos do DOM
+        const emojiButtons = document.querySelectorAll('.emoji-btn');
+        const intensitySlider = document.getElementById('intensitySlider');
+        const intensityValue = document.getElementById('intensityValue');
+        const fireIndicator = document.getElementById('fireIndicator');
+        const notesArea = document.getElementById('notesArea');
+        const hearts = document.querySelectorAll('.heart');
+        const saveBtn = document.getElementById('saveBtn');
+        const historyBtn = document.getElementById('historyBtn');
+        const historyModal = document.getElementById('historyModal');
+        const closeBtn = document.getElementById('closeBtn');
+        const successMessage = document.getElementById('successMessage');
+
+        // Seleção de emoji
+        emojiButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                emojiButtons.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                currentMood = btn.dataset.emoji;
+            });
+        });
+
+        // Slider de intensidade
+        intensitySlider.addEventListener('input', (e) => {
+            currentIntensity = parseInt(e.target.value);
+            intensityValue.textContent = currentIntensity;
+            intensityValue.style.animation = 'none';
+            setTimeout(() => intensityValue.style.animation = 'scaleIn 0.3s ease', 10);
+            
+            // Atualizar indicador de fogo
+            let fires = '';
+            const fireCount = Math.floor(currentIntensity / 2);
+            for (let i = 0; i < fireCount; i++) {
+                fires += '🔥';
+            }
+            fireIndicator.textContent = fires;
+        });
+
+        // Medidor de amor
+        hearts.forEach(heart => {
+            heart.addEventListener('click', () => {
+                const value = parseInt(heart.dataset.value);
+                currentLove = value;
+                
+                hearts.forEach((h, index) => {
+                    if (index < value) {
+                        h.classList.add('filled');
+                    } else {
+                        h.classList.remove('filled');
+                    }
+                });
+            });
+        });
+
+        // Salvar registro
+        saveBtn.addEventListener('click', () => {
+            if (!currentMood) {
+                alert('Por favor, selecione um humor! 😊');
+                return;
+            }
+
+            const now = new Date();
+            const registro = {
+                data: now.toLocaleDateString('pt-BR'),
+                hora: now.toLocaleTimeString('pt-BR'),
+                humor: currentMood,
+                intensidade: currentIntensity,
+                notas: notesArea.value,
+                amor: currentLove,
+                timestamp: now.getTime()
+            };
+
+            // Buscar histórico existente
+            let historico = JSON.parse(localStorage.getItem('moodHistory') || '[]');
+            historico.unshift(registro);
+            
+            // Salvar no localStorage
+            localStorage.setItem('moodHistory', JSON.stringify(historico));
+
+            // Mostrar mensagem de sucesso
+            successMessage.style.display = 'block';
+            setTimeout(() => {
+                successMessage.style.display = 'none';
+            }, 3000);
+
+            // Resetar formulário
+            setTimeout(() => {
+                emojiButtons.forEach(b => b.classList.remove('selected'));
+                intensitySlider.value = 5;
+                intensityValue.textContent = '5';
+                fireIndicator.textContent = '🔥🔥';
+                notesArea.value = '';
+                hearts.forEach(h => h.classList.remove('filled'));
+                currentMood = '';
+                currentIntensity = 5;
+                currentLove = 0;
+            }, 1500);
+        });
+
+        // Abrir histórico
+        historyBtn.addEventListener('click', () => {
+            const historico = JSON.parse(localStorage.getItem('moodHistory') || '[]');
+            const historyContent = document.getElementById('historyContent');
+            
+            if (historico.length === 0) {
+                historyContent.innerHTML = '<p style="text-align: center; color: #999;">Nenhum registro ainda. Comece salvando seu primeiro humor! 💕</p>';
+            } else {
+                historyContent.innerHTML = historico.map(reg => `
+                    <div class="history-item">
+                        <div class="history-date">${reg.data} às ${reg.hora}</div>
+                        <div class="history-detail"><strong>Humor:</strong> ${reg.humor}</div>
+                        <div class="history-detail"><strong>Intensidade:</strong> ${reg.intensidade}/10 ${'🔥'.repeat(Math.floor(reg.intensidade / 2))}</div>
+                        <div class="history-detail"><strong>Amor pela Phi:</strong> ${'💜'.repeat(reg.amor)} (${reg.amor}/10)</div>
+                        ${reg.notas ? `<div class="history-detail"><strong>Notas:</strong> ${reg.notas}</div>` : ''}
+                    </div>
+                `).join('');
+            }
+            
+            historyModal.style.display = 'block';
+        });
+
+        // Fechar modal
+        closeBtn.addEventListener('click', () => {
+            historyModal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === historyModal) {
+                historyModal.style.display = 'none';
+            }
+        });
+
+        // Inicializar fire indicator
+        fireIndicator.textContent = '🔥🔥';
+    </script>
+</body>
+</html>
